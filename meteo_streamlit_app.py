@@ -688,11 +688,17 @@ def plot_region_element(region_key, element, regions, stations):
         if element not in df_pivot:
             continue
 
-        # ✅ STORE instead of plotting
-        valid_series.append((df_pivot.index, df_pivot[element]))
+        # --- CUMULATIVE PRECIPITATION ---
+        series = df_pivot[element]
+
+        if element == "SRA10M":
+            series = series.groupby(series.index.date).cumsum()
+
+        # Store data
+        valid_series.append((df_pivot.index, series))
         labels.append(station_partial)
 
-        all_values.extend(df_pivot[element].dropna().tolist())
+        all_values.extend(series.dropna().tolist())
         all_times.extend(df_pivot.index.tolist())
 
     if not valid_series:
@@ -731,7 +737,7 @@ def plot_region_element(region_key, element, regions, stations):
 
     # --- Axis limits ---
     if element in ["SRA10M", "Fprum", "Fmax"]:
-        ax.set_ylim(0, ymax * 1.1)
+        ax.set_ylim(0, max(1, ymax * 1.1))
     else:
         if ymin != ymax:
             pad = (ymax - ymin) * 0.1
@@ -782,6 +788,10 @@ def plot_region_element(region_key, element, regions, stations):
 
     # --- Labels ---
     nice_name = element_names.get(element, element)
+
+    if element == "SRA10M":
+        nice_name = "Srážky kumulativní od půlnoci (mm)"
+
     ax.set_title(f"{region_key} – {nice_name}")
 
     ax.legend(fontsize=7, loc='upper left', ncol=3)
